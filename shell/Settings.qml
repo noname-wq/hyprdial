@@ -30,7 +30,7 @@ FloatingWindow {
         "Menu": "Меню", "Appearance": "Вигляд", "General": "Загальне", "Colors": "Кольори", "Dark": "Темні", "Light": "Світлі",
         "From theme": "З теми", "Theme file (JSON)": "Файл теми (JSON)", "Accent": "Акцент", "Default": "Типовий",
         "Animation": "Анімація", "None": "Без анімації", "Fade": "Поява", "Zoom": "Наближення", "Bounce": "Пружина", "Spin": "Оберт", "Slide": "Підйом",
-        "Font": "Шрифт", "Find a font": "Знайти шрифт", "System font": "Системний шрифт",
+        "Font": "Шрифт", "Abc 123": "Abc Абв 123", "Find a font": "Знайти шрифт", "System font": "Системний шрифт",
         "Size": "Розмір", "Opacity": "Непрозорість", "Dim screen": "Затемнення", "Duration": "Тривалість", "ms": "мс", "Try the menu": "Спробувати меню",
         "Mouse button": "Кнопка мишки", "Automatic": "Автоматично", "Off": "Вимкнено", "Language": "Мова",
         "Below the wheel": "Під коліщатком", "Wheel click": "Натискання коліщатка", "Back": "Назад", "Forward": "Вперед", "Button": "Кнопка",
@@ -448,7 +448,7 @@ FloatingWindow {
                     }
                     Label {
                         anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
-                        text: "Abc Абв 123"
+                        text: win.tr("Abc 123")
                         color: fontRow.on ? win.onAccent : win.fg
                         font.family: fontRow.modelData || Qt.application.font.family
                     }
