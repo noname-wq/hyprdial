@@ -1,0 +1,29 @@
+{
+  "button": "auto",
+  "device": "046D:B033",
+  "palette": "",
+  "font": "",
+  "categories": [
+    { "name": "Apps", "icon": "apps", "items": [
+      { "name": "Browser", "icon": "language", "run": "firefox" },
+      { "name": "Files", "icon": "folder", "run": "xdg-open ~" },
+      { "name": "Terminal", "icon": "terminal", "run": "kitty" },
+      { "name": "Mail", "icon": "mail", "run": "thunderbird" }
+    ] },
+    { "name": "System", "icon": "settings", "items": [
+      { "name": "Lock", "icon": "lock", "run": "loginctl lock-session" },
+      { "name": "Sleep", "icon": "bedtime", "run": "systemctl suspend" },
+      { "name": "Monitor", "icon": "monitoring", "run": "kitty -e btop" }
+    ] },
+    { "name": "Media", "icon": "music_note", "items": [
+      { "name": "Next", "icon": "skip_next", "run": "playerctl next" },
+      { "name": "Pause", "icon": "play_pause", "run": "playerctl play-pause" },
+      { "name": "Mute", "icon": "volume_off", "run": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" },
+      { "name": "Previous", "icon": "skip_previous", "run": "playerctl previous" }
+    ] },
+    { "name": "Tools", "icon": "bolt", "items": [
+      { "name": "Color", "icon": "colorize", "run": "hyprpicker -a" },
+      { "name": "Capture", "icon": "screenshot_region", "run": "grim -g \"$(slurp)\" - | wl-copy" }
+    ] }
+  ]
+}
