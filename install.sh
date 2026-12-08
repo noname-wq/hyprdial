@@ -26,6 +26,8 @@ done
 fc-list : family | grep -q 'Material Symbols Rounded' ||
     echo "Warning: the Material Symbols Rounded font is missing, icons will show as text." >&2
 
+# A running copy would try to reload half-copied files.
+systemctl --user stop hyprdial.service 2>/dev/null || true
 for f in shell/*.qml shell/*.py; do install -Dm644 "$f" "$data/${f##*/}"; done
 install -Dm755 hyprdial "$bin"
 install -Dm644 hyprdial.service "$unit"
