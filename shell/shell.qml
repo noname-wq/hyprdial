@@ -131,9 +131,16 @@ ShellRoot {
         }
     }
 
+    // Started by hand, never by a binding: the arguments must be settled first.
+    Timer {
+        id: listen
+        interval: 300
+        onTriggered: if (root.button !== "off") mouse.running = true
+    }
+
     Process {
         id: mouse
-        running: root.button !== "off"
+        onExited: listen.restart()
         command: ["python3", "-I", Quickshell.shellPath("hidpp_button.py"), root.device, root.button]
         stdout: SplitParser {
             onRead: line => {
@@ -165,8 +172,13 @@ ShellRoot {
                 root.close()
                 root.cat = 0
                 root.item = -1
-                root.device = c.device || "046D:B033"
-                root.button = c.button || "off"
+                const device = c.device || "046D:B033", button = c.button || "off"
+                if (device !== root.device || button !== root.button) {
+                    mouse.running = false
+                    root.device = device
+                    root.button = button
+                    listen.restart()
+                }
                 root.font = c.font || ""
                 root.palette = (c.palette || "").replace(/^~/, root.home)
                 root.cats = c.categories
