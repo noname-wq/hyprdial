@@ -5,7 +5,7 @@ dir=${HYPRDIAL_DIR:-$HOME/.local/share/hyprdial}
 
 case ${1:-} in
 run) exec qs -p "$dir" ;;
-press | release | state) exec qs -p "$dir" ipc call menu "$1" ;;
+press | release | state | settings) exec qs -p "$dir" ipc call menu "$1" ;;
 toggle)
     qs -p "$dir" ipc call menu press
     exec qs -p "$dir" ipc call menu release
@@ -16,6 +16,7 @@ buttons) exec python3 -I "$dir/hidpp_button.py" "${2:-046D:B033}" list ;;
 Usage: hyprdial COMMAND
 
   run               start the menu (the systemd service does this for you)
+  settings          open the settings window
   toggle            open the menu at the pointer, or close it
   press, release    hold-and-release control, for a pair of key or mouse binds
   state             print what is open and selected, as JSON

@@ -11,7 +11,7 @@ A two-level radial menu for [Hyprland](https://hyprland.org), built with [Quicks
 - **Hold, flick, release.** Hold the button, move towards a category, continue to an action and let go. Only the direction matters, so there is no small target to hit.
 - **Or click.** A short press leaves the menu open for ordinary clicks.
 - **Opens where you are.** The menu appears around the pointer on any monitor and shifts inwards near screen edges.
-- **Runs anything.** Every action is a shell command in one JSON file, reloaded when you save it.
+- **Set up by clicking.** Pick a place on the dial, then an installed app. Any shell command works too.
 - **Uses the button Linux cannot see.** On a Logitech LIFT B, the small button below the wheel changes pointer speed inside the mouse. hyprdial can take it over through HID++, without Solaar or logiops.
 
 Escape, a right click, or a click in the centre or outside the menu closes it.
@@ -29,6 +29,7 @@ git clone https://github.com/noname-wq/hyprdial
 cd hyprdial
 ./install.sh
 hyprdial toggle
+hyprdial settings
 ```
 
 The installer writes only to your home directory and enables a systemd user service. If your session does not reach `graphical-session.target`, start `hyprdial run` from your Hyprland config instead.
@@ -63,7 +64,11 @@ Other Logitech mice connected over Bluetooth may work too. Set `device` to the m
 
 ## Settings
 
-`~/.config/hyprdial/config.json`; see [`config.example.json`](config.example.json).
+Run `hyprdial settings`, or open hyprdial from your app launcher. Click a place on the dial, then the app to put there. Changes are saved at once.
+
+![The settings window: the dial on the left, installed apps on the right](docs/settings.png)
+
+Everything is stored in `~/.config/hyprdial/config.json`, which you can also edit by hand; see [`config.example.json`](config.example.json).
 
 | Key | Meaning |
 |---|---|
@@ -71,8 +76,9 @@ Other Logitech mice connected over Bluetooth may work too. Set `device` to the m
 | `device` | Mouse id, `046D:B033` by default |
 | `palette` | Path to a JSON file of Material colours, such as one made by matugen; followed live |
 | `font` | Font for the label in the centre |
+| `language` | Settings window language, `en` or `uk`; follows the system by default |
 | `categories` | The inner ring. Each has a `name`, an `icon` and `items` |
-| `items` | The outer ring. Each has a `name`, an `icon` and a `run` command |
+| `items` | The outer ring. Each has a `name`, an `icon` and a `run` command, and optionally an `appIcon` from your icon theme |
 
 Icons are names from [Material Symbols](https://fonts.google.com/icons). Three to six categories with up to six items each work best.
 
@@ -86,7 +92,7 @@ The udev rule lets *any* program you run talk to that mouse directly, not only h
 
 - Hyprland only.
 - Developed on Hyprland 0.57 with a Lua config. Classic configs have a fallback that has not been tested yet.
-- Settings are edited as a file; there is no settings window.
+- The mouse button, colours and font are set in the file, not in the settings window.
 
 ## Troubleshooting
 

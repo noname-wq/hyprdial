@@ -1,6 +1,5 @@
 //@ pragma UseQApplication
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -16,6 +15,10 @@ ShellRoot {
     property string palette: ""
     property bool lua: true
     property var pal: ({})
+    property var config: ({})
+    property string configError: ""
+    property string written: ""
+    property bool settings: false
 
     property bool open: false
     property bool held: false
@@ -39,6 +42,17 @@ ShellRoot {
 
     function col(name, fallback) { return pal[name] || fallback }
     function norm(a) { return ((a + 180) % 360 + 360) % 360 - 180 }
+
+    // Used by the settings window; every other key in the file is kept.
+    function save(categories) {
+        if (configError) return
+        config = Object.assign({}, config, { categories: categories })
+        cat = 0
+        item = -1
+        cats = categories
+        written = JSON.stringify(config, null, 2) + "\n"
+        file.setText(written)
+    }
 
     function press() {
         if (open) { close(); return }
@@ -87,6 +101,7 @@ ShellRoot {
     }
 
     function exec(cmd) {
+        if (!cmd) return
         Quickshell.execDetached(["hyprctl", "dispatch"].concat(
             lua ? [`hl.dsp.exec_cmd(${JSON.stringify(cmd)})`] : ["exec", cmd]))
     }
@@ -156,14 +171,25 @@ ShellRoot {
         target: "menu"
         function press(): void { root.press() }
         function release(): void { root.release() }
+        function settings(): void { root.settings = true }
         function state(): string { return JSON.stringify({ open: root.open, cat: root.cat, item: root.item }) }
     }
 
+    LazyLoader {
+        active: root.settings
+        Settings { app: root }
+    }
+
     FileView {
+        id: file
+        blockWrites: true
+        atomicWrites: true
         path: Quickshell.env("HYPRDIAL_CONFIG") || root.home + "/.config/hyprdial/config.json"
         watchChanges: true
         onFileChanged: reload()
+        onLoadFailed: root.configError = "config.json: cannot be read"
         onLoaded: {
+            if (text() === root.written) return
             try {
                 const c = JSON.parse(text())
                 if (!Array.isArray(c.categories) || !c.categories.length
@@ -182,7 +208,12 @@ ShellRoot {
                 root.font = c.font || ""
                 root.palette = (c.palette || "").replace(/^~/, root.home)
                 root.cats = c.categories
+                root.config = c
+                root.configError = ""
+                root.written = ""
             } catch (e) {
+                root.configError = "config.json: " + e.message
+                root.written = ""
                 console.warn("config.json ignored:", e.message)
             }
         }
@@ -193,53 +224,6 @@ ShellRoot {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: { try { root.pal = JSON.parse(text()) } catch (e) {} }
-    }
-
-    component Sector: Item {
-        id: sec
-        property real mid
-        property real span
-        property real inner
-        property real outer
-        property bool on
-        property string icon
-        readonly property real gi: 2 / inner * 180 / Math.PI
-        readonly property real go: 2 / outer * 180 / Math.PI
-        readonly property real rad: (mid - 90) * Math.PI / 180
-        readonly property real rm: (inner + outer) / 2
-
-        Shape {
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: sec.on ? root.col("primary", "#a8c7fa") : root.col("surfaceContainer", "#1e2024")
-                strokeColor: root.col("outlineVariant", "#43474e")
-                strokeWidth: 1
-                Behavior on fillColor { ColorAnimation { duration: 90 } }
-                PathAngleArc {
-                    radiusX: sec.outer; radiusY: sec.outer
-                    startAngle: sec.mid - 90 - sec.span / 2 + sec.go
-                    sweepAngle: sec.span - 2 * sec.go
-                }
-                PathAngleArc {
-                    moveToStart: false
-                    radiusX: sec.inner; radiusY: sec.inner
-                    startAngle: sec.mid - 90 + sec.span / 2 - sec.gi
-                    sweepAngle: -(sec.span - 2 * sec.gi)
-                }
-                PathLine {
-                    x: sec.outer * Math.cos((sec.mid - 90 - sec.span / 2 + sec.go) * Math.PI / 180)
-                    y: sec.outer * Math.sin((sec.mid - 90 - sec.span / 2 + sec.go) * Math.PI / 180)
-                }
-            }
-        }
-        Text {
-            x: sec.rm * Math.cos(sec.rad) - width / 2
-            y: sec.rm * Math.sin(sec.rad) - height / 2
-            text: sec.icon
-            color: sec.on ? root.col("onPrimary", "#062e6f") : root.col("onSurface", "#e3e2e6")
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: 26
-        }
     }
 
     PanelWindow {
@@ -278,6 +262,7 @@ ShellRoot {
             Repeater {
                 model: root.cats
                 Sector {
+                    theme: root
                     required property var modelData
                     required property int index
                     mid: index * root.catSpan
@@ -290,6 +275,7 @@ ShellRoot {
             Repeater {
                 model: root.inHub ? [] : root.items
                 Sector {
+                    theme: root
                     required property var modelData
                     required property int index
                     mid: root.cat * root.catSpan + (index - (root.items.length - 1) / 2) * root.itemSpan
@@ -297,6 +283,7 @@ ShellRoot {
                     inner: root.r3; outer: root.r4
                     on: index === root.item
                     icon: modelData.icon || "bolt"
+                    appIcon: modelData.appIcon || ""
                 }
             }
             Rectangle {

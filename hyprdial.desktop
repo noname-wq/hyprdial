@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=hyprdial
+GenericName=Radial menu settings
+Comment=Choose the apps and actions in the radial menu
+Comment[uk]=Вибір програм і дій для кругового меню
+Exec=hyprdial settings
+Icon=preferences-system
+Categories=Settings;
+Keywords=radial;menu;mouse;
