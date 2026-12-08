@@ -27,6 +27,13 @@ ShellRoot {
     readonly property string palette: config.palette || ""
     readonly property string colors: ["dark", "light", "theme"].includes(config.colors) ? config.colors : palette ? "theme" : "dark"
     readonly property string accent: /^#[0-9a-f]{6}$/i.test(config.accent) ? config.accent : ""
+    readonly property string skin: config.skin === "samurai" ? "samurai" : "plain"
+    readonly property bool samurai: skin === "samurai"
+    readonly property string kanjiFont: "Noto Serif CJK JP"
+    // use, mechanism, sound, craft; "the way" for anything else
+    function kanji(c) {
+        return c.kanji || ({ apps: "用", settings: "機", music_note: "音", bolt: "技" })[c.icon || "apps"] || "道"
+    }
     readonly property string animation: config.animation || "zoom"
     readonly property int duration: num("duration", 180, 50, 600)
     readonly property real size: num("size", 1, 0.7, 1.6)
@@ -38,9 +45,10 @@ ShellRoot {
             surface: "#fafafc", surfaceContainer: "#eceef3", outlineVariant: "#c4c7cf",
             outline: "#74777f", onSurface: "#1a1c1e", primary: "#2f5fb3", onPrimary: "#ffffff"
         } : {})
-        if (accent) {
-            const c = Qt.color(accent)
-            p.primary = accent
+        const a = accent || (samurai ? "#d9483b" : "")
+        if (a) {
+            const c = Qt.color(a)
+            p.primary = a
             p.onPrimary = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 0.55 ? "#16181c" : "#ffffff"
         }
         return p
@@ -321,6 +329,7 @@ ShellRoot {
                     inner: root.r1; outer: root.r2
                     on: index === root.cat && !root.inHub
                     icon: modelData.icon || "apps"
+                    kanji: root.samurai ? root.kanji(modelData) : ""
                 }
             }
             Repeater {
@@ -337,22 +346,9 @@ ShellRoot {
                     appIcon: modelData.appIcon || ""
                 }
             }
-            Rectangle {
-                x: -width / 2; y: -height / 2
-                width: 2 * (root.r1 - 4); height: width; radius: width / 2
-                color: root.col("surface", "#121316")
-                border { width: 1; color: root.col("outlineVariant", "#43474e") }
-                Text {
-                    anchors.centerIn: parent
-                    width: parent.width - 8
-                    horizontalAlignment: Text.AlignHCenter
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: 8
-                    maximumLineCount: 1
-                    font { family: root.font || Qt.application.font.family; pixelSize: 13; weight: Font.Medium }
-                    color: root.col("onSurface", "#e3e2e6")
-                    text: root.inHub || !root.cats.length ? "" : root.item >= 0 ? root.items[root.item].name : root.cats[root.cat].name
-                }
+            Hub {
+                theme: root
+                text: root.inHub || !root.cats.length ? "" : (root.item >= 0 ? root.items[root.item] : root.cats[root.cat]).name || ""
             }
         }
     }

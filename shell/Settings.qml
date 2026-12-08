@@ -24,12 +24,13 @@ FloatingWindow {
     readonly property color box: app.col("surfaceContainer", "#1e2024")
     readonly property color line: app.col("outlineVariant", "#43474e")
     readonly property color accent: app.col("primary", "#a8c7fa")
-    readonly property color onAccent: app.col("onPrimary", "#062e6f")
+    readonly property color accentText: app.col("onPrimary", "#062e6f")
 
     readonly property var uk: ({
         "Menu": "Меню", "Appearance": "Вигляд", "General": "Загальне", "Colors": "Кольори", "Dark": "Темні", "Light": "Світлі",
         "From theme": "З теми", "Theme file (JSON)": "Файл теми (JSON)", "Accent": "Акцент", "Default": "Типовий",
-        "Animation": "Анімація", "None": "Без анімації", "Fade": "Поява", "Zoom": "Наближення", "Bounce": "Пружина", "Spin": "Оберт", "Slide": "Підйом",
+        "Animation": "Анімація", "None": "Без анімації", "Fade": "Поява", "Zoom": "Наближення", "Bounce": "Пружина", "Spin": "Оберт", "Slide": "Підйом", "Katana": "Удар катани", "Shuriken": "Сюрикен",
+        "Style": "Стиль", "Plain": "Звичайний", "Samurai": "Самурай", "Kanji": "Ієрогліф",
         "Font": "Шрифт", "Abc 123": "Abc Абв 123", "Find a font": "Знайти шрифт", "System font": "Системний шрифт",
         "Size": "Розмір", "Opacity": "Непрозорість", "Dim screen": "Затемнення", "Duration": "Тривалість", "ms": "мс", "Try the menu": "Спробувати меню",
         "Mouse button": "Кнопка мишки", "Automatic": "Автоматично", "Off": "Вимкнено", "Language": "Мова",
@@ -55,9 +56,9 @@ FloatingWindow {
     color: app.col("surface", "#121316")
     // A fixed size makes Hyprland float the window.
     implicitWidth: 840
-    implicitHeight: 660
-    minimumSize: Qt.size(840, 660)
-    maximumSize: Qt.size(840, 660)
+    implicitHeight: 700
+    minimumSize: Qt.size(840, 700)
+    maximumSize: Qt.size(840, 700)
     onVisibleChanged: if (!visible) app.settings = false
 
     // Change a copy, then save it as a whole.
@@ -144,7 +145,7 @@ FloatingWindow {
             selectByMouse: true
             color: win.fg
             selectionColor: win.accent
-            selectedTextColor: win.onAccent
+            selectedTextColor: win.accentText
             font { family: win.app.font || Qt.application.font.family; pixelSize: 13 }
             onTextEdited: field.edited(text)
         }
@@ -167,8 +168,8 @@ FloatingWindow {
             id: row
             anchors.centerIn: parent
             spacing: 6
-            Glyph { icon: btn.icon; appIcon: btn.appIcon; size: 18; color: btn.on ? win.onAccent : win.fg; anchors.verticalCenter: parent.verticalCenter }
-            Label { visible: btn.label; text: btn.label; color: btn.on ? win.onAccent : win.fg; anchors.verticalCenter: parent.verticalCenter }
+            Glyph { icon: btn.icon; appIcon: btn.appIcon; size: 18; color: btn.on ? win.accentText : win.fg; anchors.verticalCenter: parent.verticalCenter }
+            Label { visible: btn.label; text: btn.label; color: btn.on ? win.accentText : win.fg; anchors.verticalCenter: parent.verticalCenter }
         }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: btn.clicked() }
     }
@@ -303,6 +304,7 @@ FloatingWindow {
                         inner: win.app.r1; outer: win.app.r2
                         on: index === win.c
                         icon: modelData.icon || "apps"
+                        kanji: win.app.samurai ? win.app.kanji(modelData) : ""
                     }
                 }
                 Repeater {
@@ -319,14 +321,9 @@ FloatingWindow {
                         appIcon: modelData.appIcon || ""
                     }
                 }
-                Label {
-                    x: -width / 2
-                    y: -height / 2
-                    width: 66
-                    horizontalAlignment: Text.AlignHCenter
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: 8
-                    text: win.target.name || ""
+                Hub {
+                    theme: win.app
+                    text: win.page === "look" && win.app.samurai ? "" : win.target.name || ""
                 }
             }
             MouseArea {
@@ -366,6 +363,12 @@ FloatingWindow {
             anchors { left: dial.right; leftMargin: 20; right: parent.right; top: parent.top }
             spacing: 10
 
+            Heading { text: win.tr("Style") }
+            Row {
+                spacing: 8
+                Choice { key: "skin"; value: "plain"; icon: "circle"; label: win.tr("Plain") }
+                Choice { key: "skin"; value: "samurai"; icon: "swords"; label: win.tr("Samurai") }
+            }
             Heading { text: win.tr("Colors") }
             Row {
                 spacing: 8
@@ -407,7 +410,8 @@ FloatingWindow {
                 spacing: 8
                 Repeater {
                     model: [["none", "None", "block"], ["fade", "Fade", "blur_on"], ["zoom", "Zoom", "zoom_in"],
-                            ["bounce", "Bounce", "sports_basketball"], ["spin", "Spin", "rotate_right"], ["slide", "Slide", "arrow_upward"]]
+                            ["bounce", "Bounce", "sports_basketball"], ["spin", "Spin", "rotate_right"], ["slide", "Slide", "arrow_upward"],
+                            ["iai", "Katana", "swords"], ["shuriken", "Shuriken", "mode_fan"]]
                     Choice {
                         required property var modelData
                         width: 141
@@ -428,7 +432,7 @@ FloatingWindow {
             }
             ListView {
                 width: parent.width
-                height: 560 - y
+                height: Math.max(90, 600 - y)
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: [""].concat(win.fonts).filter(f => (f || win.tr("System font")).toLowerCase().includes(win.fontQuery.trim().toLowerCase()))
@@ -443,13 +447,13 @@ FloatingWindow {
                     Label {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 130 }
                         text: fontRow.modelData || win.tr("System font")
-                        color: fontRow.on ? win.onAccent : win.fg
+                        color: fontRow.on ? win.accentText : win.fg
                         font.family: Qt.application.font.family
                     }
                     Label {
                         anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
                         text: win.tr("Abc 123")
-                        color: fontRow.on ? win.onAccent : win.fg
+                        color: fontRow.on ? win.accentText : win.fg
                         font.family: fontRow.modelData || Qt.application.font.family
                     }
                     MouseArea { id: fontArea; anchors.fill: parent; hoverEnabled: true; onClicked: win.app.save({ font: fontRow.modelData }) }
@@ -473,6 +477,13 @@ FloatingWindow {
                 label: win.tr("Name")
                 value: win.target.name || ""
                 onEdited: text => win.set({ name: text })
+            }
+            Field {
+                width: parent.width
+                visible: win.entry === null && win.app.samurai
+                label: win.tr("Kanji")
+                value: win.entry ? "" : win.app.kanji(win.category)
+                onEdited: text => win.set({ kanji: text })
             }
             Field {
                 id: command

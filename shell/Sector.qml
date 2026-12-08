@@ -11,6 +11,7 @@ Item {
     property bool on
     property string icon
     property string appIcon
+    property string kanji
     readonly property real gi: 2 / inner * 180 / Math.PI
     readonly property real go: 2 / outer * 180 / Math.PI
     readonly property real rad: (mid - 90) * Math.PI / 180
@@ -40,7 +41,17 @@ Item {
             }
         }
     }
+    Text {
+        visible: sec.kanji
+        x: sec.rm * Math.cos(sec.rad) - width / 2
+        y: sec.rm * Math.sin(sec.rad) - height / 2
+        text: sec.kanji
+        color: glyph.color
+        font { family: sec.theme.kanjiFont; pixelSize: 28 }
+    }
     Glyph {
+        id: glyph
+        visible: !sec.kanji
         x: sec.rm * Math.cos(sec.rad) - width / 2
         y: sec.rm * Math.sin(sec.rad) - height / 2
         icon: sec.icon
