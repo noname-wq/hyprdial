@@ -12,7 +12,7 @@ A two-level radial menu for [Hyprland](https://hyprland.org), built with [Quicks
 - **Or click.** A short press leaves the menu open for ordinary clicks.
 - **Opens where you are.** The menu appears around the pointer on any monitor and shifts inwards near screen edges.
 - **Runs anything.** Every action is a shell command in one JSON file, reloaded when you save it.
-- **Uses the button Linux cannot see.** On a Logitech LIFT B, the small button below the wheel changes pointer speed inside the mouse. hyprdial can take it over through HID++, without Solaar or logiops.
+- **Uses the button Linux cannot see.** On a Logitech LIFT B, the small button below the wheel changes pointer speed inside the mouse. hyprdial can take it over through HID++, without Solaar or logiops (experimental).
 
 Escape, a right click, or a click in the centre or outside the menu closes it.
 
@@ -55,7 +55,9 @@ bindr = , mouse:276, exec, hyprdial release
 
 Set `"button": "off"` in the config if you do not use the Logitech support below.
 
-### Logitech LIFT B over Bluetooth
+### Logitech LIFT B over Bluetooth (experimental)
+
+This part has not been confirmed on a real mouse yet. Reports are welcome.
 
 The installer prints one `sudo` command that adds a [udev rule](70-hyprdial.rules) giving the logged-in user access to this mouse. After that, `"button": "auto"` picks the button below the wheel. While hyprdial is running, that button no longer changes pointer speed.
 
