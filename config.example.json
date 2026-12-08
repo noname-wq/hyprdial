@@ -1,8 +1,9 @@
 {
   "button": "auto",
   "device": "046D:B033",
-  "palette": "",
-  "font": "",
+  "language": "en",
+  "colors": "dark",
+  "animation": "zoom",
   "categories": [
     { "name": "Apps", "icon": "apps", "items": [
       { "name": "Browser", "icon": "language", "run": "firefox" },

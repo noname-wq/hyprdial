@@ -12,6 +12,7 @@ A two-level radial menu for [Hyprland](https://hyprland.org), built with [Quicks
 - **Or click.** A short press leaves the menu open for ordinary clicks.
 - **Opens where you are.** The menu appears around the pointer on any monitor and shifts inwards near screen edges.
 - **Set up by clicking.** Pick a place on the dial, then an installed app. Any shell command works too.
+- **Looks the way you like.** Size, colours, font, opacity and five opening animations, or none.
 - **Uses the button Linux cannot see.** On a Logitech LIFT B, the small button below the wheel changes pointer speed inside the mouse. hyprdial can take it over through HID++, without Solaar or logiops.
 
 Escape, a right click, or a click in the centre or outside the menu closes it.
@@ -64,9 +65,11 @@ Other Logitech mice connected over Bluetooth may work too. Set `device` to the m
 
 ## Settings
 
-Run `hyprdial settings`, or open hyprdial from your app launcher. Click a place on the dial, then the app to put there. Changes are saved at once.
+Run `hyprdial settings`, or open hyprdial from your app launcher. Click a place on the dial, then the app to put there. Changes are saved at once. Colours, font, size and animation are under Appearance; the mouse button and language are under General.
 
 ![The settings window: the dial on the left, installed apps on the right](docs/settings.png)
+
+![The Appearance tab](docs/appearance.png)
 
 Everything is stored in `~/.config/hyprdial/config.json`, which you can also edit by hand; see [`config.example.json`](config.example.json).
 
@@ -74,9 +77,16 @@ Everything is stored in `~/.config/hyprdial/config.json`, which you can also edi
 |---|---|
 | `button` | `auto`, a button id such as `0x00fd`, or `off` |
 | `device` | Mouse id, `046D:B033` by default |
+| `language` | Settings window language, `en` (default) or `uk` |
+| `colors` | `dark`, `light`, or `theme` to use the `palette` file |
 | `palette` | Path to a JSON file of Material colours, such as one made by matugen; followed live |
-| `font` | Font for the label in the centre |
-| `language` | Settings window language, `en` or `uk`; follows the system by default |
+| `accent` | Highlight colour as `#rrggbb`; empty for the default |
+| `font` | Font for the menu and the settings window |
+| `animation` | `none`, `fade`, `zoom` (default), `bounce`, `spin` or `slide` |
+| `duration` | Animation length in milliseconds, 50 to 600 |
+| `size` | Menu size, 0.7 to 1.6 |
+| `opacity` | Menu opacity, 0.4 to 1 |
+| `dim` | How much the screen darkens behind the menu, 0 to 0.7 |
 | `categories` | The inner ring. Each has a `name`, an `icon` and `items` |
 | `items` | The outer ring. Each has a `name`, an `icon` and a `run` command, and optionally an `appIcon` from your icon theme |
 
@@ -92,7 +102,6 @@ The udev rule lets *any* program you run talk to that mouse directly, not only h
 
 - Hyprland only.
 - Developed on Hyprland 0.57 with a Lua config. Classic configs have a fallback that has not been tested yet.
-- The mouse button, colours and font are set in the file, not in the settings window.
 
 ## Troubleshooting
 

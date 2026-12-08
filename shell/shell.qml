@@ -11,14 +11,40 @@ ShellRoot {
     property var cats: []
     property string button: "off"
     property string device: ""
-    property string font: ""
-    property string palette: ""
     property bool lua: true
-    property var pal: ({})
+    property var themePal: ({})
     property var config: ({})
     property string configError: ""
     property string written: ""
     property bool settings: false
+
+    // Settings, each with a default for a missing or odd value
+    function num(key, fallback, min, max) {
+        const v = config[key]
+        return typeof v === "number" && isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback
+    }
+    readonly property string font: config.font || ""
+    readonly property string palette: config.palette || ""
+    readonly property string colors: ["dark", "light", "theme"].includes(config.colors) ? config.colors : palette ? "theme" : "dark"
+    readonly property string accent: /^#[0-9a-f]{6}$/i.test(config.accent) ? config.accent : ""
+    readonly property string animation: config.animation || "zoom"
+    readonly property int duration: num("duration", 180, 50, 600)
+    readonly property real size: num("size", 1, 0.7, 1.6)
+    readonly property real opacity: num("opacity", 1, 0.4, 1)
+    readonly property real dim: num("dim", 0, 0, 0.7)
+
+    readonly property var pal: {
+        const p = Object.assign({}, colors === "theme" ? themePal : colors === "light" ? {
+            surface: "#fafafc", surfaceContainer: "#eceef3", outlineVariant: "#c4c7cf",
+            outline: "#74777f", onSurface: "#1a1c1e", primary: "#2f5fb3", onPrimary: "#ffffff"
+        } : {})
+        if (accent) {
+            const c = Qt.color(accent)
+            p.primary = accent
+            p.onPrimary = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 0.55 ? "#16181c" : "#ffffff"
+        }
+        return p
+    }
 
     property bool open: false
     property bool held: false
@@ -44,14 +70,36 @@ ShellRoot {
     function norm(a) { return ((a + 180) % 360 + 360) % 360 - 180 }
 
     // Used by the settings window; every other key in the file is kept.
-    function save(categories) {
+    function save(values) {
         if (configError) return
-        config = Object.assign({}, config, { categories: categories })
-        cat = 0
-        item = -1
-        cats = categories
-        written = JSON.stringify(config, null, 2) + "\n"
-        file.setText(written)
+        config = Object.assign({}, config, values)
+        if (values.categories) {
+            cat = 0
+            item = -1
+            cats = values.categories
+        }
+        applyButton()
+        writer.restart()
+    }
+
+    function applyButton() {
+        const d = config.device || "046D:B033", b = config.button || "off"
+        if (d === device && b === button) return
+        mouse.running = false
+        device = d
+        button = b
+        listen.restart()
+    }
+
+    // Dragging a slider should not write the file on every pixel.
+    Timer {
+        id: writer
+        interval: 200
+        onTriggered: {
+            if (root.configError) return
+            root.written = JSON.stringify(root.config, null, 2) + "\n"
+            file.setText(root.written)
+        }
     }
 
     function press() {
@@ -81,7 +129,7 @@ ShellRoot {
 
     function track(x, y) {
         if (!cats.length) return
-        const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy)
+        const dx = (x - cx) / size, dy = (y - cy) / size, d = Math.hypot(dx, dy)
         inHub = d < hub
         if (inHub) { item = -1; return }
         const a = Math.atan2(dy, dx) * 180 / Math.PI + 90
@@ -109,12 +157,13 @@ ShellRoot {
     function show(x, y) {
         const s = Quickshell.screens.find(s => x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height)
         if (!s) { held = false; return }
-        const m = r4 + 12
+        const m = Math.ceil(r4 * size) + 12
         cx = Math.max(m, Math.min(s.width - m, x - s.x))
         cy = Math.max(m, Math.min(s.height - m, y - s.y))
         cat = 0; item = -1; inHub = true
         win.screen = s
         open = true
+        appear.play()
         // Near an edge the menu shifts inwards; bring the pointer to its centre.
         if (cx !== x - s.x || cy !== y - s.y)
             warp(Math.round(s.x + cx), Math.round(s.y + cy))
@@ -198,17 +247,10 @@ ShellRoot {
                 root.close()
                 root.cat = 0
                 root.item = -1
-                const device = c.device || "046D:B033", button = c.button || "off"
-                if (device !== root.device || button !== root.button) {
-                    mouse.running = false
-                    root.device = device
-                    root.button = button
-                    listen.restart()
-                }
-                root.font = c.font || ""
-                root.palette = (c.palette || "").replace(/^~/, root.home)
+                writer.stop()
                 root.cats = c.categories
                 root.config = c
+                root.applyButton()
                 root.configError = ""
                 root.written = ""
             } catch (e) {
@@ -220,10 +262,12 @@ ShellRoot {
     }
 
     FileView {
-        path: root.palette
+        path: root.colors === "theme" ? root.palette.replace(/^~/, root.home) : ""
+        printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { root.pal = JSON.parse(text()) } catch (e) {} }
+        onLoadFailed: root.themePal = {}
+        onLoaded: { try { root.themePal = JSON.parse(text()) || {} } catch (e) {} }
     }
 
     PanelWindow {
@@ -236,6 +280,12 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+        Rectangle {
+            anchors.fill: parent
+            color: "black"
+            opacity: root.dim
+        }
+
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
@@ -245,19 +295,20 @@ ShellRoot {
             onPositionChanged: e => root.track(e.x, e.y)
             onClicked: e => {
                 root.track(e.x, e.y)
-                const far = Math.hypot(e.x - root.cx, e.y - root.cy) > root.r4 + 20
+                const far = Math.hypot(e.x - root.cx, e.y - root.cy) > root.r4 * root.size + 20
                 if (e.button === Qt.RightButton || root.inHub || far) root.close()
                 else if (root.item >= 0) root.activate()
             }
         }
 
-        Item {
+        Appear {
+            id: appear
             x: root.cx
             y: root.cy
-            scale: root.open ? 1 : 0.8
-            opacity: root.open ? 1 : 0
-            Behavior on scale { enabled: root.open; NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-            Behavior on opacity { enabled: root.open; NumberAnimation { duration: 90 } }
+            scale: root.size
+            opacity: root.opacity
+            style: root.animation
+            duration: root.duration
 
             Repeater {
                 model: root.cats

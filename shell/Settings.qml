@@ -1,10 +1,15 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 FloatingWindow {
     id: win
     required property var app
 
+    property string page: "menu"
+    property var buttons: []
+    property string mouseError: ""
+    property string fontQuery: ""
     property int c: 0
     property int k: 0
     property string query: ""
@@ -22,11 +27,21 @@ FloatingWindow {
     readonly property color onAccent: app.col("onPrimary", "#062e6f")
 
     readonly property var uk: ({
+        "Menu": "Меню", "Appearance": "Вигляд", "General": "Загальне", "Colors": "Кольори", "Dark": "Темні", "Light": "Світлі",
+        "From theme": "З теми", "Theme file (JSON)": "Файл теми (JSON)", "Accent": "Акцент", "Default": "Типовий",
+        "Animation": "Анімація", "None": "Без анімації", "Fade": "Поява", "Zoom": "Наближення", "Bounce": "Пружина", "Spin": "Оберт", "Slide": "Підйом",
+        "Font": "Шрифт", "Find a font": "Знайти шрифт", "System font": "Системний шрифт",
+        "Size": "Розмір", "Opacity": "Непрозорість", "Dim screen": "Затемнення", "Duration": "Тривалість", "ms": "мс", "Try the menu": "Спробувати меню",
+        "Mouse button": "Кнопка мишки", "Automatic": "Автоматично", "Off": "Вимкнено", "Language": "Мова",
+        "Below the wheel": "Під коліщатком", "Wheel click": "Натискання коліщатка", "Back": "Назад", "Forward": "Вперед", "Button": "Кнопка",
+        "The chosen button stops doing its usual job while hyprdial runs.": "Поки hyprdial працює, обрана кнопка не виконує своєї звичайної функції.",
+        "This list is for a Logitech mouse over Bluetooth. Any other mouse or key can open the menu through a Hyprland bind, see the README.": "Цей список для мишки Logitech через Bluetooth. Будь-яку іншу мишку або клавішу можна прив'язати в Hyprland, див. README.",
+        "The mouse is not connected, or access to it is not set up.": "Мишку не підключено або доступ до неї не налаштовано.",
         "Name": "Назва", "Icon": "Іконка", "Command": "Команда", "Action": "Дія", "Category": "Категорія",
         "Delete": "Видалити", "Find an app": "Знайти програму", "Own command": "Своя команда",
         "New action": "Нова дія", "New category": "Нова категорія", "Nothing found": "Нічого не знайдено"
     })
-    function tr(s) { return (app.config.language || Qt.locale().name).startsWith("uk") && uk[s] || s }
+    function tr(s) { return app.config.language === "uk" && uk[s] || s }
 
     readonly property var apps: DesktopEntries.applications.values
         .filter(e => !e.noDisplay && e.command.length)
@@ -40,16 +55,16 @@ FloatingWindow {
     color: app.col("surface", "#121316")
     // A fixed size makes Hyprland float the window.
     implicitWidth: 840
-    implicitHeight: 620
-    minimumSize: Qt.size(840, 620)
-    maximumSize: Qt.size(840, 620)
+    implicitHeight: 660
+    minimumSize: Qt.size(840, 660)
+    maximumSize: Qt.size(840, 660)
     onVisibleChanged: if (!visible) app.settings = false
 
     // Change a copy, then save it as a whole.
     function edit(change) {
         const cats = JSON.parse(JSON.stringify(app.cats))
         change(cats)
-        app.save(cats)
+        app.save({ categories: cats })
     }
     function set(values) {
         edit(cats => Object.assign(k >= 0 ? cats[c].items[k] : cats[c], values))
@@ -153,9 +168,102 @@ FloatingWindow {
             anchors.centerIn: parent
             spacing: 6
             Glyph { icon: btn.icon; appIcon: btn.appIcon; size: 18; color: btn.on ? win.onAccent : win.fg; anchors.verticalCenter: parent.verticalCenter }
-            Label { visible: btn.label; text: btn.label; anchors.verticalCenter: parent.verticalCenter }
+            Label { visible: btn.label; text: btn.label; color: btn.on ? win.onAccent : win.fg; anchors.verticalCenter: parent.verticalCenter }
         }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: btn.clicked() }
+    }
+
+    component Heading: Label { font.weight: Font.Medium }
+
+    component Choice: Btn {
+        property string key
+        property string value
+        property string current: win.app[key]
+        on: current === value
+        onClicked: win.app.save({ [key]: value })
+    }
+
+    component Slide: Item {
+        id: slide
+        property string key
+        property string label
+        property real from
+        property real to
+        property real step: 0.05
+        property real factor: 100
+        property string unit: "%"
+        readonly property real value: win.app[key]
+        width: parent.width
+        height: 38
+        Label { text: slide.label }
+        Label { anchors.right: parent.right; text: Math.round(slide.value * slide.factor) + " " + slide.unit }
+        Rectangle {
+            id: track
+            y: 26
+            width: parent.width
+            height: 4
+            radius: 2
+            color: win.line
+            Rectangle { width: knob.x + 8; height: 4; radius: 2; color: win.accent }
+            Rectangle {
+                id: knob
+                x: (slide.value - slide.from) / (slide.to - slide.from) * (track.width - width)
+                y: -6
+                width: 16; height: 16; radius: 8
+                color: win.accent
+            }
+        }
+        MouseArea {
+            anchors { fill: parent; topMargin: 16 }
+            preventStealing: true
+            function put(x) {
+                const t = Math.max(0, Math.min(1, (x - 8) / (track.width - 16)))
+                const v = Math.round((slide.from + t * (slide.to - slide.from)) / slide.step) * slide.step
+                if (Math.abs(v - slide.value) > 1e-6) win.app.save({ [slide.key]: Number(v.toFixed(2)) })
+            }
+            onPressed: e => put(e.x)
+            onPositionChanged: e => put(e.x)
+        }
+    }
+
+    readonly property var fonts: Qt.fontFamilies()
+    readonly property var buttonNames: ({ "0x0052": "Wheel click", "0x0053": "Back", "0x0056": "Forward", "0x00fd": "Below the wheel" })
+    // 0x00d7 is a virtual gesture button, nothing one can press.
+    readonly property var buttonChoices: {
+        const list = buttons.filter(b => b !== "0x00d7"), now = app.button
+        return ["auto"].concat(list, now === "auto" || now === "off" || list.includes(now) ? [] : [now], ["off"])
+    }
+    function buttonLabel(b) {
+        return b === "auto" ? tr("Automatic") : b === "off" ? tr("Off") : buttonNames[b] ? tr(buttonNames[b]) : tr("Button") + " " + b
+    }
+
+    Process {
+        id: probe
+        running: true
+        command: ["python3", "-I", Quickshell.shellPath("hidpp_button.py"), win.app.config.device || "046D:B033", "list"]
+        stdout: SplitParser { onRead: line => { if (line.startsWith("buttons ")) win.buttons = line.split(" ").slice(1) } }
+        onExited: code => win.mouseError = code ? win.tr("The mouse is not connected, or access to it is not set up.") : ""
+    }
+
+    Row {
+        id: tabs
+        visible: !win.app.configError
+        x: 20
+        y: 14
+        spacing: 8
+        Repeater {
+            model: [["menu", "Menu", "donut_large"], ["look", "Appearance", "palette"], ["general", "General", "tune"]]
+            Btn {
+                required property var modelData
+                icon: modelData[2]
+                label: win.tr(modelData[1])
+                on: win.page === modelData[0]
+                onClicked: {
+                    win.page = modelData[0]
+                    if (win.page === "general" && !probe.running) probe.running = true
+                }
+            }
+        }
     }
 
     Label {
@@ -168,8 +276,8 @@ FloatingWindow {
     }
 
     Item {
-        visible: !win.app.configError
-        anchors { fill: parent; margins: 20 }
+        visible: !win.app.configError && win.page !== "general"
+        anchors { fill: parent; margins: 20; topMargin: 60 }
 
         // The dial, drawn exactly as the menu shows it.
         Item {
@@ -177,9 +285,13 @@ FloatingWindow {
             width: 340
             height: 340
 
-            Item {
+            Appear {
+                id: preview
                 x: 170
                 y: 170
+                opacity: win.app.opacity
+                style: win.app.animation
+                duration: win.app.duration
                 Repeater {
                     model: win.app.cats
                     Sector {
@@ -234,6 +346,119 @@ FloatingWindow {
         }
 
         Column {
+            visible: win.page === "look"
+            anchors { top: dial.bottom; topMargin: 12; left: parent.left }
+            width: dial.width
+            spacing: 6
+            Slide { key: "size"; label: win.tr("Size"); from: 0.7; to: 1.6 }
+            Slide { key: "opacity"; label: win.tr("Opacity"); from: 0.4; to: 1 }
+            Slide { key: "dim"; label: win.tr("Dim screen"); from: 0; to: 0.7 }
+            Slide { key: "duration"; label: win.tr("Duration"); from: 50; to: 600; step: 10; factor: 1; unit: win.tr("ms"); enabled: win.app.animation !== "none"; opacity: enabled ? 1 : 0.4 }
+            Btn {
+                icon: "play_arrow"
+                label: win.tr("Try the menu")
+                onClicked: { win.app.press(); win.app.release() }
+            }
+        }
+
+        Column {
+            visible: win.page === "look"
+            anchors { left: dial.right; leftMargin: 20; right: parent.right; top: parent.top }
+            spacing: 10
+
+            Heading { text: win.tr("Colors") }
+            Row {
+                spacing: 8
+                Choice { key: "colors"; value: "dark"; icon: "dark_mode"; label: win.tr("Dark") }
+                Choice { key: "colors"; value: "light"; icon: "light_mode"; label: win.tr("Light") }
+                Choice { key: "colors"; value: "theme"; icon: "wallpaper"; label: win.tr("From theme") }
+            }
+            Field {
+                visible: win.app.colors === "theme"
+                width: parent.width
+                label: win.tr("Theme file (JSON)")
+                value: win.app.palette
+                onEdited: text => win.app.save({ palette: text, colors: "theme" })
+            }
+            Row {
+                spacing: 6
+                Choice { key: "accent"; value: ""; icon: "format_color_reset"; label: win.tr("Default") }
+                Repeater {
+                    model: ["#a8c7fa", "#8bd5a0", "#f2c46d", "#ff9e80", "#f5a3c7", "#c9b1ff"]
+                    Rectangle {
+                        required property string modelData
+                        width: 34; height: 34; radius: 17
+                        color: modelData
+                        border { width: win.app.accent === modelData ? 3 : 0; color: win.fg }
+                        MouseArea { anchors.fill: parent; onClicked: win.app.save({ accent: parent.modelData }) }
+                    }
+                }
+                Field {
+                    width: 84
+                    label: "#rrggbb"
+                    value: win.app.config.accent || ""
+                    onEdited: text => win.app.save({ accent: text })
+                }
+            }
+
+            Heading { text: win.tr("Animation") }
+            Grid {
+                columns: 3
+                spacing: 8
+                Repeater {
+                    model: [["none", "None", "block"], ["fade", "Fade", "blur_on"], ["zoom", "Zoom", "zoom_in"],
+                            ["bounce", "Bounce", "sports_basketball"], ["spin", "Spin", "rotate_right"], ["slide", "Slide", "arrow_upward"]]
+                    Choice {
+                        required property var modelData
+                        width: 141
+                        key: "animation"
+                        value: modelData[0]
+                        icon: modelData[2]
+                        label: win.tr(modelData[1])
+                        onClicked: Qt.callLater(preview.play)
+                    }
+                }
+            }
+
+            Heading { text: win.tr("Font") + ": " + (win.app.font || win.tr("System font")); width: parent.width }
+            Field {
+                width: parent.width
+                label: win.tr("Find a font")
+                onEdited: text => win.fontQuery = text
+            }
+            ListView {
+                width: parent.width
+                height: 560 - y
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: [""].concat(win.fonts).filter(f => (f || win.tr("System font")).toLowerCase().includes(win.fontQuery.trim().toLowerCase()))
+                delegate: Rectangle {
+                    id: fontRow
+                    required property string modelData
+                    readonly property bool on: modelData === win.app.font
+                    width: ListView.view.width
+                    height: 30
+                    radius: 8
+                    color: on ? win.accent : fontArea.containsMouse ? win.box : "transparent"
+                    Label {
+                        anchors { verticalCenter: parent.verticalCenter; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 130 }
+                        text: fontRow.modelData || win.tr("System font")
+                        color: fontRow.on ? win.onAccent : win.fg
+                        font.family: Qt.application.font.family
+                    }
+                    Label {
+                        anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
+                        text: "Abc Абв 123"
+                        color: fontRow.on ? win.onAccent : win.fg
+                        font.family: fontRow.modelData || Qt.application.font.family
+                    }
+                    MouseArea { id: fontArea; anchors.fill: parent; hoverEnabled: true; onClicked: win.app.save({ font: fontRow.modelData }) }
+                }
+            }
+        }
+
+        Column {
+            visible: win.page === "menu"
             anchors { top: dial.bottom; topMargin: 12; left: parent.left }
             width: dial.width
             spacing: 8
@@ -289,6 +514,7 @@ FloatingWindow {
         }
 
         Item {
+            visible: win.page === "menu"
             anchors { left: dial.right; leftMargin: 20; right: parent.right; top: parent.top; bottom: parent.bottom }
 
             Field {
@@ -347,6 +573,43 @@ FloatingWindow {
                 anchors.centerIn: parent
                 text: win.tr("Nothing found")
             }
+        }
+    }
+
+    Column {
+        visible: !win.app.configError && win.page === "general"
+        anchors { fill: parent; margins: 20; topMargin: 68 }
+        spacing: 10
+
+        Heading { text: win.tr("Mouse button") }
+        Flow {
+            width: parent.width
+            spacing: 8
+            Repeater {
+                model: win.buttonChoices
+                Choice {
+                    required property string modelData
+                    key: "button"
+                    value: modelData
+                    icon: modelData === "off" ? "block" : modelData === "auto" ? "auto_awesome" : "mouse"
+                    label: win.buttonLabel(modelData)
+                }
+            }
+        }
+        Label { visible: text; text: win.mouseError; color: win.app.col("error", win.app.colors === "light" ? "#ba1a1a" : "#ffb4ab") }
+        Label {
+            width: parent.width
+            wrapMode: Text.Wrap
+            lineHeight: 1.3
+            text: win.tr("The chosen button stops doing its usual job while hyprdial runs.") + "\n"
+                + win.tr("This list is for a Logitech mouse over Bluetooth. Any other mouse or key can open the menu through a Hyprland bind, see the README.")
+        }
+        Item { width: 1; height: 8 }
+        Heading { text: win.tr("Language") }
+        Row {
+            spacing: 8
+            Choice { key: "language"; current: win.app.config.language === "uk" ? "uk" : "en"; value: "en"; icon: "language"; label: "English" }
+            Choice { key: "language"; current: win.app.config.language === "uk" ? "uk" : "en"; value: "uk"; icon: "language"; label: "Українська" }
         }
     }
 }

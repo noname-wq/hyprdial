@@ -90,6 +90,7 @@ def session(path, wanted):
         controls = m.controls()
         log("buttons:", ", ".join(f"{c:#06x}{'' if d else ' (fixed)'}" for c, d in controls.items()))
         if wanted == "list":
+            emit("buttons " + " ".join(f"{c:#06x}" for c, d in controls.items() if d))
             return
         cid = pick(controls, wanted)
         m.divert(cid, True)
@@ -117,6 +118,9 @@ def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     device, wanted = sys.argv[1:]
+    if wanted == "list":
+        global SW_ID
+        SW_ID = 0x0B  # tell our replies from those of a running listener
     ctypes.CDLL(None).prctl(1, signal.SIGTERM)  # end with the parent
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     last = None
